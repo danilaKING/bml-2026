@@ -1,7 +1,3 @@
-"""Precision, recall и выбор порога на NumPy.
-
-Положительный класс — метка 1. Прогноз положительный, если score >= t.
-"""
 import numpy as np
 
 
@@ -15,7 +11,6 @@ def _as_binary(y, name):
 
 
 def confusion_counts(y_true, y_pred):
-    """TP, FP, FN, TN для бинарных меток."""
     y_true = _as_binary(y_true, "y_true")
     y_pred = _as_binary(y_pred, "y_pred")
     if y_true.shape != y_pred.shape:
@@ -34,12 +29,6 @@ def _ratio(numerator, denominator):
 
 
 def precision_recall_f1(y_true, y_pred):
-    """Precision, recall и F1 положительного класса.
-
-    Если положительных прогнозов нет, precision не определён (NaN).
-    Если положительных объектов нет, recall не определён (NaN).
-    F1 определён, только когда определены оба.
-    """
     tp, fp, fn, _tn = confusion_counts(y_true, y_pred)
     precision = _ratio(tp, tp + fp)
     recall = _ratio(tp, tp + fn)
@@ -51,13 +40,6 @@ def precision_recall_f1(y_true, y_pred):
 
 
 def pr_curve(y_true, scores):
-    """Кривая precision-recall при снижении порога.
-
-    Возвращает пороги от большего score к меньшему и метрики правила
-    ``score >= threshold``. Точки с одинаковым score сливаются: иначе
-    порядок внутри ничьей зависел бы от сортировки, а не от порога.
-    Первая точка — порог выше всех score, положительных прогнозов нет.
-    """
     y_true = _as_binary(y_true, "y_true")
     scores = np.asarray(scores, dtype=float)
     if scores.shape != y_true.shape:
@@ -95,7 +77,6 @@ def f1_from_pr(precision, recall):
 
 
 def average_precision(y_true, scores):
-    """Неинтерполированная площадь под precision-recall: sum P_k * ΔR_k."""
     _thresholds, precision, recall, _tp, _fp = pr_curve(y_true, scores)
     precision = precision.copy()
     # Площадь считается только по достижимым прогнозам. Пустой прогноз
@@ -109,7 +90,6 @@ def predict_at(scores, threshold):
 
 
 def best_f1_threshold(y_true, scores):
-    """Порог с наибольшим F1. При равенстве берётся более высокий порог."""
     thresholds, precision, recall, tp, fp = pr_curve(y_true, scores)
     f1 = f1_from_pr(precision, recall)
     if not np.isfinite(f1).any():
@@ -120,12 +100,6 @@ def best_f1_threshold(y_true, scores):
 
 
 def threshold_with_constraint(y_true, scores, kind, minimum):
-    """Лучшая точка кривой при ограничении.
-
-    kind='min_precision': максимальный recall среди precision >= minimum.
-    kind='min_recall': максимальная precision среди recall >= minimum.
-    При нескольких точках сохраняется более высокий порог.
-    """
     if kind not in ("min_precision", "min_recall"):
         raise ValueError("kind должен быть min_precision или min_recall")
     thresholds, precision, recall, tp, fp = pr_curve(y_true, scores)
@@ -144,7 +118,6 @@ def threshold_with_constraint(y_true, scores, kind, minimum):
 
 
 def minimum_cost_threshold(y_true, scores, cost_fp, cost_fn):
-    """Порог с минимальной ценой FP и FN. При равенстве — более высокий порог."""
     if cost_fp < 0 or cost_fn < 0:
         raise ValueError("цены ошибок должны быть неотрицательными")
     thresholds, precision, recall, tp, fp = pr_curve(y_true, scores)
@@ -174,10 +147,6 @@ def _point(idx, thresholds, precision, recall, f1, tp, fp, y_true):
 
 
 def precision_from_rates(tpr, fpr, prevalence):
-    """Precision при фиксированных TPR, FPR и доле положительного класса.
-
-    precision = TPR·π / (TPR·π + FPR·(1−π)).
-    """
     if not 0 <= prevalence <= 1:
         raise ValueError("prevalence должна быть от 0 до 1")
     numerator = tpr * prevalence
